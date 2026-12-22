@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e4118e9f1dba4144a9195dd6575cd38, type: 3}
+  m_Name: Sunrise Smoothie
+  m_EditorClassIdentifier:
+  discoveryId: 51eeb2b0411e49ce9278f0fdf869f6ae
+  recipeName: Sunrise Smoothie
+  recipeIcon: {fileID: 0}
+  requiredIngredients:
+  - {fileID: 11400000, guid: fc0d3b91d32f4d3c8ed77944635e35b2, type: 2}
+  - {fileID: 11400000, guid: 579b3623247bb3041b0bf344169bcd0f, type: 2}
+  - {fileID: 11400000, guid: 1be8868df71c42d58aa2b3174e6c1438, type: 2}
+  effectDescription: ""
+  healing: 3
+  calcium: 5

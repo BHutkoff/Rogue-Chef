@@ -1,97 +1,58 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
-public class DraggableIngredient : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+public class DraggableIngredient : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler,
+    IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
 {
-    private Canvas canvas;  // Reference to the Canvas
-    private RectTransform rectTransform;
-    private CanvasGroup canvasGroup;  // CanvasGroup (Optional)
-    
-    public Ingredient ingredient;  // The ingredient this button represents
-    public CookingPot cookingPot;  // Reference to the CookingPot
+    [System.NonSerialized] public TravelPack pack;
+    public void OnPointerEnter(PointerEventData e) => pack?.ShowHint(ingredient);
+    public void OnPointerExit(PointerEventData e) => pack?.ShowHint(null);
+    public Ingredient ingredient;
+    public CookingPot cookingPot;
+    RectTransform canvas;
+    Image ghost;
 
-    private Vector3 originalPosition;  // To store the ingredient's starting position
-
-    private void Awake()
+    public void OnPointerClick(PointerEventData e)
     {
-        rectTransform = GetComponent<RectTransform>();
-        canvasGroup = GetComponent<CanvasGroup>();  // Get CanvasGroup component (may be missing)
-        canvas = GetComponentInParent<Canvas>();  // Assuming this script is attached to a UI element inside a Canvas
+        if (e.button != PointerEventData.InputButton.Left || e.dragging || ghost) return;
+        var rim = cookingPot.GetComponent<Collider2D>();
+        cookingPot.ThrowIngredient(ingredient, rim.bounds.center, ingredient.icon);
     }
 
-    private void Start()
+    public void OnBeginDrag(PointerEventData e)
     {
-        // Ensure that cookingPot is assigned
-        if (cookingPot == null)
-        {
-            Debug.LogError("CookingPot is not assigned in DraggableIngredient!", this);
-        }
-
-        // Save the original position when the ingredient is created
-        originalPosition = rectTransform.position;
-
-        // Ensure that ingredient is assigned
-        if (ingredient == null)
-        {
-            Debug.LogError("Ingredient is not assigned in DraggableIngredient!", this);
-        }
+        e.eligibleForClick = false;
+        if (e.button != PointerEventData.InputButton.Left || cookingPot.turnManager.Reading ||
+            !cookingPot.turnManager.CanCook || cookingPot.AutoCooking || cookingPot.Throwing || ghost) return;
+        // Draw outside the scroll mask so the ingredient can reach the pot.
+        canvas = (RectTransform)GetComponentInParent<Canvas>().rootCanvas.transform;
+        ghost = new GameObject("Held ingredient", typeof(Image)).GetComponent<Image>();
+        ghost.transform.SetParent(canvas, false);
+        ghost.rectTransform.sizeDelta = new Vector2(36, 36);
+        ghost.sprite = ingredient.icon;
+        ghost.preserveAspect = true;
+        ghost.raycastTarget = false;
+        OnDrag(e);
     }
 
-    public void OnBeginDrag(PointerEventData eventData)
+    public void OnDrag(PointerEventData e)
     {
-        if (canvasGroup != null)  // Only modify CanvasGroup if it exists
-        {
-            canvasGroup.alpha = 0.6f;  // Make the ingredient semi-transparent when dragging
-            canvasGroup.blocksRaycasts = false;  // Disable raycasting to allow dropping
-        }
+        if (ghost && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, e.position,
+            e.pressEventCamera, out Vector2 point)) ghost.transform.localPosition = point;
     }
 
-    public void OnDrag(PointerEventData eventData)
+    void OnDisable() { if (ghost) Destroy(ghost.gameObject); }
+
+    public void OnEndDrag(PointerEventData e)
     {
-        rectTransform.anchoredPosition += eventData.delta / canvas.scaleFactor;  // Adjust for canvas scaling
-    }
-
-    public void OnEndDrag(PointerEventData eventData)
-    {
-        if (canvasGroup != null)  // Restore UI properties
-        {
-            canvasGroup.alpha = 1f;
-            canvasGroup.blocksRaycasts = true;
-        }
-
-        // Cast a ray from the mouse position to detect if it hits the CookingPot collider
-        Vector2 mousePosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-        
-        Collider2D potCollider = cookingPot.GetComponent<Collider2D>();  // Get the collider of the cooking pot
-        if (potCollider != null && potCollider.OverlapPoint(mousePosition))  // Check if dropped on pot
-        {
-            Debug.Log("Ingredient dropped on Cooking Pot");
-
-            if (cookingPot != null && ingredient != null)
-            {
-                Debug.Log($"Adding ingredient: {ingredient.ingredientName} to pot");
-                cookingPot.AddIngredient(ingredient);  // Add the ingredient to the pot
-
-                // Return the ingredient to its original position even if it was successfully added
-                ReturnToOriginalPosition();
-            }
-            else
-            {
-                if (cookingPot == null) Debug.LogError("CookingPot is null in OnEndDrag!");
-                if (ingredient == null) Debug.LogError("Ingredient is null in OnEndDrag!");
-            }
-        }
-        else
-        {
-            Debug.Log("Ingredient not dropped on Cooking Pot");
-            ReturnToOriginalPosition();
-        }
-    }
-
-
-    // Move the ingredient back to its original position
-    private void ReturnToOriginalPosition()
-    {
-        rectTransform.position = originalPosition;
+        if (!ghost) return;
+        Destroy(ghost.gameObject);
+        ghost = null;
+        var collider = cookingPot.GetComponent<Collider2D>();
+        var ray = Camera.main.ScreenPointToRay(e.position);
+        var plane = new Plane(Vector3.forward, collider.bounds.center);
+        if (plane.Raycast(ray, out float distance) && collider.OverlapPoint(ray.GetPoint(distance)))
+            cookingPot.ThrowIngredient(ingredient, collider.bounds.center, ingredient.icon);
     }
 }

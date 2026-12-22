@@ -11,7 +11,8 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4e4118e9f1dba4144a9195dd6575cd38, type: 3}
   m_Name: Lemon-Limeade
-  m_EditorClassIdentifier: 
+  m_EditorClassIdentifier:
+  discoveryId: 760776de89dfdb241ad5683380b229c2
   recipeName: Lemon-Limeade
   recipeIcon: {fileID: 0}
   requiredIngredients:
@@ -19,7 +20,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7421143045c1b8a43aaa9e404aef7c49, type: 2}
   - {fileID: 11400000, guid: a6203da50d878134aaa2d3319ad915ba, type: 2}
   - {fileID: 11400000, guid: a6203da50d878134aaa2d3319ad915ba, type: 2}
-  effectDescription: Immediatly trigger all burn damage.
-  damage: 0
-  healing: 0
-  appliesBurn: 0
+  effectDescription: ""
+  doubleSpicy: 1

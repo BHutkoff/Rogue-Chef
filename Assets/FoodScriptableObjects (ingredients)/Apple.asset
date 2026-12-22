@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2cc1560907076e4bb38433a52f14462, type: 3}
+  m_EditorClassIdentifier:
+  m_Name: Apple
+  ingredientName: Apple
+  category: 0
+  type: 0
+  keywordAmount: 1
+  spicy: 0
+  reduction: 0
+  satiationPerTurn: 0
+  duration: 0
+  icon: {fileID: -7832214784768987486, guid: dcd36a3f06a98604986e9f202c8ccc05, type: 3}

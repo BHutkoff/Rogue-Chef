@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e4118e9f1dba4144a9195dd6575cd38, type: 3}
+  m_Name: Mystic Tart
+  m_EditorClassIdentifier:
+  discoveryId: 6b6c8524c8084b338eb596876b9dd502
+  recipeName: Mystic Tart
+  recipeIcon: {fileID: 0}
+  requiredIngredients:
+  - {fileID: 11400000, guid: 48f369916fd31f44eaac8b8b5248af8a, type: 2}
+  - {fileID: 11400000, guid: a6203da50d878134aaa2d3319ad915ba, type: 2}
+  - {fileID: 11400000, guid: 37105eecc50b401a8c3c385f03ffd662, type: 2}
+  - {fileID: 11400000, guid: 6c96bd267184f2f43b162d337633fe49, type: 2}
+  effectDescription: ""
+  doubleNextTurn: 1

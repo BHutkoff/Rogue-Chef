@@ -5,6 +5,10 @@ using UnityEngine.UI;
 
 public class CookingPot : MonoBehaviour
 {
+    private BrothAnimation broth;
+    public void StirSurface(Vector2? point) => broth.SetStirPoint(point);
+    private void Update() => broth.Tick(currentIngredients.Count);
+    private void OnDestroy() => broth?.Dispose();
     private Animator animator;  // Reference to the Animator
     public TurnManager turnManager;  // Reference to the TurnManager script
 
@@ -28,6 +32,7 @@ public class CookingPot : MonoBehaviour
     {
         // Get the Animator component from the CookingPot GameObject
         animator = GetComponent<Animator>();
+        broth = new BrothAnimation(GetComponent<SpriteRenderer>());
 
         // Ensure the timer starts at the correct sprite
         UpdateTimerSprite();
@@ -39,9 +44,77 @@ public class CookingPot : MonoBehaviour
         }
     }
 
-    // Method to add an ingredient to the pot
+    public bool Throwing { get; private set; }
+    public bool AutoCooking { get; private set; }
+
+    public string PlanDish(Recipe recipe, out List<Ingredient> remaining)
+    {
+        remaining = new List<Ingredient>();
+        if (!RecipeDatabase.Instance.IsDiscovered(recipe)) return "Recipe not learned";
+        if (!turnManager.CanCook || Throwing || AutoCooking) return "Wait for your turn";
+        remaining.AddRange(recipe.requiredIngredients);
+        foreach (var item in currentIngredients)
+            if (!remaining.Remove(item)) return "Other ingredients in pot";
+        if (remaining.Count > cookingTime || recipe.requiredIngredients.Length > maxIngredients)
+            return "Not enough pot space";
+        foreach (var item in remaining)
+            if (player.inventory.Count(item) < remaining.FindAll(i => i == item).Count)
+                return "Missing ingredients";
+        return null;
+    }
+
+    public void CookRecipe(Recipe recipe)
+    {
+        if (PlanDish(recipe, out var remaining) == null)
+            StartCoroutine(CookSequence(remaining));
+    }
+
+    IEnumerator CookSequence(List<Ingredient> remaining)
+    {
+        AutoCooking = true;
+        if (floatingTextManager) floatingTextManager.BeginDish();
+        Vector3 target = GetComponent<Collider2D>().bounds.center;
+        foreach (var item in remaining)
+        {
+            if (!turnManager.CanCook || !player.inventory.HasIngredient(item))
+            {
+                AutoCooking = false;
+                FinishCookbookMessages();
+                yield break;
+            }
+            yield return Toss(item, target, item.icon);
+        }
+        AutoCooking = false;
+        if (turnManager.CanCook) turnManager.EndPlayerTurn();
+        else FinishCookbookMessages();
+    }
+
+    public void FinishCookbookMessages()
+    {
+        if (floatingTextManager) floatingTextManager.FinishMessages();
+    }
+
+    void OnDisable() => FinishCookbookMessages();
+
+    public void ThrowIngredient(Ingredient ingredient, Vector3 target, Sprite fallbackIcon)
+    {
+        if (turnManager.Reading || !turnManager.CanCook || AutoCooking || Throwing || !ingredient || !enemy || player.health <= 0 ||
+            currentIngredients.Count >= maxIngredients || !player.inventory.HasIngredient(ingredient)) return;
+        StartCoroutine(Toss(ingredient, target, ingredient.icon ? ingredient.icon : fallbackIcon));
+    }
+
+    IEnumerator Toss(Ingredient ingredient, Vector3 target, Sprite icon)
+    {
+        Throwing = true;
+        yield return turnManager.hands.Throw(icon, target);
+        // Unlock before the fifth ingredient can automatically end this turn.
+        Throwing = false;
+        if (enemy && player.health > 0) AddIngredient(ingredient);
+    }
+
     public void AddIngredient(Ingredient ingredient)
     {
+        if (!turnManager.CanCook) return;
         if (currentIngredients == null)
         {
             Debug.LogError("currentIngredients list is null");
@@ -55,7 +128,7 @@ public class CookingPot : MonoBehaviour
         }
 
         // Check if the player has the ingredient before adding it
-        if (!player.HasIngredient(ingredient.ingredientName))
+        if (!player.inventory.HasIngredient(ingredient))
         {
             Debug.Log($"Player does not have {ingredient.ingredientName}. Ingredient cannot be added.");
             return;  // Prevent adding the ingredient if it's not in the player's inventory
@@ -63,50 +136,32 @@ public class CookingPot : MonoBehaviour
 
         if (currentIngredients.Count < maxIngredients)
         {
+            if (!player.inventory.Use(ingredient)) return;
             currentIngredients.Add(ingredient);
-            ingredient.ApplyEffect(player, enemy);  // Apply effect instantly when added
+            broth.Splash();
+            foreach (var foe in turnManager.Enemies) foe.CountIngredient();
+            ingredient.ApplyEffect(player, enemy);
+            if (floatingTextManager && ingredient.PreviewKeyword != CookingKeyword.None)
+                floatingTextManager.ShowIngredient(ingredient, transform.position, player.SatiationMultiplier);
             Debug.Log($"Ingredient {ingredient.ingredientName} added and effect applied!");
 
             // Trigger AddIngredient animation (can be customized)
             animator.SetTrigger("AddIngredient");  // Trigger the animation
 
             // Decrease the cooking time and update the timer sprite
-            DecreaseCookingTime();
-
-            // If we have reached max ingredients, start cooking
-            if (currentIngredients.Count == maxIngredients)
+            // The final toss can fill the enemy before the normal end-turn guard.
+            if (!turnManager.Retarget() && RecipeDatabase.Instance.GetMatchingRecipe(currentIngredients))
             {
-                // Trigger the End Cooking animation only when max ingredients are reached
                 TriggerEndCooking();
+                FinishCookbookMessages();
             }
+            else DecreaseCookingTime();
 
             // Update the ingredient slots UI
             UpdateIngredientSlots();
 
-            // Create floating text based on the ingredient's effect
-            if (ingredient.healAmount > 0)
-            {
-                // Create floating text for healing above the player
-                Vector3 playerPosition = player.transform.position + new Vector3(-5, -5, 0);  // text position
-                floatingTextManager.CreateFloatingText("" + ingredient.healAmount, playerPosition, Color.green);
-            }
 
-            if (ingredient.damage > 0)
-            {
-                // Create floating text for damage above the enemy
-                Vector3 enemyPosition = enemy.transform.position + new Vector3(-12, -5, 0);  // text position
-                floatingTextManager.CreateFloatingText("" + ingredient.damage, enemyPosition, Color.red);
-            }
 
-            if (ingredient.burnDamage > 0)
-            {
-                // Create floating text for burn damage above the enemy
-                Vector3 enemyPosition = enemy.transform.position + new Vector3(-12, -5, 0);  // text position
-                floatingTextManager.CreateFloatingText("Burn: " + ingredient.burnDamage, enemyPosition, Color.red);
-            }
-
-            // Reduce the ingredient from the player's inventory
-            player.UseIngredient(ingredient.ingredientName);  // Update the inventory
         }
         else
         {
@@ -130,10 +185,9 @@ public class CookingPot : MonoBehaviour
         UpdateTimerSprite();
 
         // If the timer reaches 0, trigger end cooking and switch turns
-        if (cookingTime == 0)
+        if (cookingTime == 0 && !AutoCooking)
         {
-            TriggerEndCooking();
-            EndPlayerTurn();  // Switch the turn to the enemy
+            EndPlayerTurn();
         }
     }
 
@@ -158,6 +212,7 @@ public class CookingPot : MonoBehaviour
             // Reset animation triggers
             animator.ResetTrigger("AddIngredient");
             animator.SetTrigger("EndCooking");
+            if (currentIngredients.Count > 0) broth.Boil();
 
             Debug.Log("Calling AttemptToCreateRecipe()...");  // ✅ Log before calling
 
@@ -178,8 +233,9 @@ public class CookingPot : MonoBehaviour
             return;
         }
 
-        // Ensure GetMatchingRecipe() is called here
-        Recipe matchingRecipe = RecipeDatabase.Instance.GetMatchingRecipe(currentIngredients);
+        Recipe matchingRecipe = RecipeDatabase.Instance.FinishDish(currentIngredients, out bool discovered);
+        if (floatingTextManager)
+            floatingTextManager.ShowDish(GetComponent<SpriteRenderer>(), matchingRecipe, discovered);
         if (matchingRecipe != null)
         {
             Debug.Log($"Created recipe: {matchingRecipe.recipeName}!");
@@ -201,92 +257,19 @@ public class CookingPot : MonoBehaviour
     {
         Debug.Log($"Applying special effects for recipe: {recipe.recipeName}");
 
-        if (recipe.damage > 0)
-        {
-            enemy.TakeDamage(recipe.damage);
-            
-            // Display floating text for damage above the enemy
-            FloatingTextManager.Instance.CreateFloatingText(
-                $"-{recipe.damage} ({recipe.recipeName})",
-                enemy.transform.position + new Vector3(-12, -5, 0), // Adjust position above enemy
-                Color.red
-            );
-        }
+        enemy.Feed((recipe.DishSatiation + player.ConsumeHearty()) * player.SatiationMultiplier);
+        player.GainCalcium(recipe.calcium);
+        enemy.ApplyWilt(recipe.wilt);
+        player.GainHearty(recipe.hearty);
+        enemy.AddSpicy(recipe.spicy);
 
-        if (recipe.healing > 0)
-        {
-            player.Heal(recipe.healing);
-
-            // Display floating text for healing above the player
-            FloatingTextManager.Instance.CreateFloatingText(
-                $"+{recipe.healing} ({recipe.recipeName})",
-                player.transform.position + new Vector3(-5, -5, 0), // Adjust position above player
-                Color.green
-            );
-        }
-
-        if (recipe.appliesBurn)
-        {
-            enemy.AddBurnDamage(5, 3); // Example: Apply 5 burn damage for 3 turns
-
-            // Display floating text for burn effect
-            FloatingTextManager.Instance.CreateFloatingText(
-                $"Burn ({recipe.recipeName})",
-                enemy.transform.position + new Vector3(-12, -5, 0),
-                Color.red
-            );
-        }
+        if (recipe.healing > 0) player.Heal(recipe.healing);
+        recipe.ApplySpecial(player, enemy);
+        if (recipe.appliesSlowSatiation) enemy.AddSlowSatiation(5, 3);
     }
-
 
     // Reference to the FloatingTextManager
     public FloatingTextManager floatingTextManager;
-
-    // Executes the cooking process (applying ingredient effects)
-    void ExecuteCooking()
-    {
-        int totalDamage = 0;
-        int totalHeal = 0;
-        int totalBurnDamage = 0;
-        float totalBurnDuration = 0f;
-
-        // Loop through all ingredients in the pot and apply their effects
-        foreach (var ingredient in currentIngredients)
-        {
-            ingredient.ApplyEffect(player, enemy);
-
-            totalDamage += ingredient.damage;
-            totalHeal += ingredient.healAmount;
-            totalBurnDamage += ingredient.burnDamage;
-            totalBurnDuration += ingredient.burnDuration;
-        }
-
-        // Apply the effects and trigger floating texts
-        if (totalHeal > 0) 
-        {
-            player.Heal(totalHeal);
-            //floatingTextManager.CreateFloatingText($"+{totalHeal}", player.transform.position, Color.green); // Healing text
-        }
-        if (totalBurnDamage > 0) 
-        {
-            enemy.ApplyBurnDamage();
-            floatingTextManager.CreateFloatingText($"-{totalBurnDamage} (Burn)", enemy.transform.position, Color.red); // Burn text
-        }
-        if (totalDamage > 0) 
-        {
-            enemy.TakeDamage(totalDamage);
-            //floatingTextManager.CreateFloatingText($"-{totalDamage}", enemy.transform.position, Color.red); // Damage text
-        }
-
-        // Show cooking results in console
-        Debug.Log($"Total Damage: {totalDamage}, Total Heal: {totalHeal}, Total Burn: {totalBurnDamage} over {totalBurnDuration} seconds");
-
-        // Clear the pot after cooking
-        currentIngredients.Clear();
-
-        // Update the ingredient slots UI after cooking
-        UpdateIngredientSlots();
-    }
 
     // This method can be hooked to the End Turn button or some other event
     public void OnEndTurn()
@@ -295,6 +278,7 @@ public class CookingPot : MonoBehaviour
 
         // Run cooking even if fewer than max ingredients were placed
         TriggerEndCooking();
+        FinishCookbookMessages();
 
         // Optionally, other end turn logic can be placed here
     }

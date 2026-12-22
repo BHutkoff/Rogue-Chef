@@ -1,67 +1,46 @@
 using UnityEngine;
 using TMPro;
-using System.Collections; //for IEnumerator as it requires the Systems.Collections namespace
-
+using System.Collections;
 
 public class FloatingText : MonoBehaviour
 {
     public TextMeshProUGUI textMesh;
-    public float moveSpeed = 1f;  // Speed at which the text moves
-    public float fadeDuration = 1f;  // Duration for fading out
+    public Font pixelFont;
+    public float moveSpeed = 22f;
+    public float fadeDuration = 1.25f;
+    public Color healing = new Color32(172, 249, 67, 255);
+    public Color unmatched = new Color32(246, 205, 168, 255);
+    [Range(10, 150)] public int discoverySizePercent = 62;
+    static TMP_FontAsset pixel;
 
-    private void Awake()
+    public void Prepare(string message)
     {
-        if (textMesh == null)
-        {
-            textMesh = GetComponent<TextMeshProUGUI>();
-        }
+        if (!textMesh) textMesh = GetComponent<TextMeshProUGUI>();
+        textMesh.raycastTarget = false;
+        textMesh.text = message;
     }
 
-    public void SetText(string text)
+    public void UseFallbackFont()
     {
-        if (textMesh != null)
-        {
-            textMesh.text = text;
-            Debug.Log($"Text set to: {text}");
-        }
-        else
-        {
-            Debug.LogError("TextMeshProUGUI component not found!");
-        }
-
-        // Start the floating text animation
-        StartCoroutine(FloatingAndFading());
+        if (!pixel && pixelFont) pixel = TMP_FontAsset.CreateFontAsset(pixelFont);
+        if (pixel) textMesh.font = pixel;
+        textMesh.outlineColor = new Color32(30, 13, 25, 255);
+        textMesh.outlineWidth = .24f;
     }
 
-    public void SetColor(Color color)
-    {
-        if (textMesh != null)
-        {
-            textMesh.color = color;
-            Debug.Log($"Text color set to: {color}");
-        }
-        else
-        {
-            Debug.LogError("TextMeshProUGUI component not found!");
-        }
-    }
+    public void Animate() => StartCoroutine(Float(fadeDuration, moveSpeed));
 
-    private IEnumerator FloatingAndFading()
+    IEnumerator Float(float duration, float speed)
     {
-        Vector3 startPosition = transform.position;
-
-        // Move the text upwards
-        float timeElapsed = 0f;
-        while (timeElapsed < fadeDuration)
+        var rect = textMesh.rectTransform;
+        var start = rect.anchoredPosition;
+        float opacity = textMesh.alpha;
+        for (float t = 0; t < duration; t += Time.unscaledDeltaTime)
         {
-            transform.position = startPosition + new Vector3(0, moveSpeed * timeElapsed, 0);
-            float alpha = Mathf.Lerp(1f, 0f, timeElapsed / fadeDuration);
-            textMesh.color = new Color(textMesh.color.r, textMesh.color.g, textMesh.color.b, alpha);
-            timeElapsed += Time.deltaTime;
+            rect.anchoredPosition = start + Vector2.up * Mathf.Round(speed * t);
+            textMesh.alpha = opacity * Mathf.Clamp01((duration - t) / .4f);
             yield return null;
         }
-
-        // After fading out, destroy the text object
         Destroy(gameObject);
     }
 }

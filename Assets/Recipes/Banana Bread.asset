@@ -11,13 +11,12 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4e4118e9f1dba4144a9195dd6575cd38, type: 3}
   m_Name: Banana Bread
-  m_EditorClassIdentifier: 
+  m_EditorClassIdentifier:
+  discoveryId: 1d3f6f9cd36f8384dac267fb79cddc85
   recipeName: Banana Bread
-  recipeIcon: {fileID: 0}
+  recipeIcon: {fileID: 6899581540967182296, guid: 65e9345e74104da4a34de0edd6dc0949, type: 3}
   requiredIngredients:
   - {fileID: 11400000, guid: 579b3623247bb3041b0bf344169bcd0f, type: 2}
   - {fileID: 11400000, guid: 6c96bd267184f2f43b162d337633fe49, type: 2}
-  effectDescription: Heal 10 health to the player.
-  damage: 0
-  healing: 10
-  appliesBurn: 0
+  effectDescription: ""
+  healing: 5

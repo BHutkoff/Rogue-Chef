@@ -13,16 +13,20 @@ MonoBehaviour:
   m_Name: Bloodhound
   m_EditorClassIdentifier: 
   enemyName: Bloodhound
-  maxHealth: 10
+  capacity: 28
   burnDamage: 0
   burnDuration: 0
   attacks:
   - attackName: Bite
     damage: 5
-    cooldown: 1
-  - attackName: Roar
-    damage: 0
+    hits: 1
     cooldown: 0
-  - attackName: Claw
+  - attackName: Howl
+    damage: 0
+    hits: 1
+    nextHitBonus: 3
+    cooldown: 0
+  - attackName: Dual Slash
     damage: 3
+    hits: 2
     cooldown: 0

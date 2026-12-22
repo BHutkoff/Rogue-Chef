@@ -1,44 +1,77 @@
 using UnityEngine;
 
+public enum IngredientCategory { Fruits = 0, Protein = 1, Dairy = 2, Grains = 3, Seasonings = 4, Exotic = 5, Vegetables = 6 }
+public enum CookingKeyword { HEAL, SATIATION, CALCIUM, HEARTY, WILT, None, SPICY }
+
+public enum IngredientReduction { None, PlayerSpicy, EnemyCalcium }
+
 public enum IngredientType
 {
     Sweet,
     Spicy,
     Sour,
-    Bitter
+    Bitter,
+    Savory
 }
 
 [CreateAssetMenu(fileName = "New Ingredient", menuName = "Ingredient")]
 public class Ingredient : ScriptableObject
 {
     public string ingredientName;  // Name of the ingredient
+    public IngredientCategory category;
     public IngredientType type;    // Type of the ingredient (Sweet, Spicy, etc.)
-    public int damage;             // Damage dealt by this ingredient
-    public int healAmount;         // Healing amount for the player
-    public int burnDamage;         // Burn damage applied when added to the pot
-    public float burnDuration;     // Duration for the burn effect (in turns)
-    public Sprite icon;            // Icon to represent the ingredient in the UI
+    [Min(0)] public int keywordAmount = 1;
+    [Min(0), Tooltip("Extra SPICY stacks in addition to the main keyword.")] public int spicy;
+    [UnityEngine.Serialization.FormerlySerializedAs("burnDamage")] public int satiationPerTurn;
+    [UnityEngine.Serialization.FormerlySerializedAs("burnDuration")] public float duration;
+    public Sprite icon;
+    public IngredientReduction reduction;
+    public bool Reduces => reduction != IngredientReduction.None;
 
-    // This method applies the effects instantly when the ingredient is added to the pot
+    public CookingKeyword Keyword => reduction == IngredientReduction.PlayerSpicy ? CookingKeyword.SPICY : type == IngredientType.Spicy ? CookingKeyword.SPICY : category switch
+    {
+        IngredientCategory.Fruits => CookingKeyword.HEAL,
+        IngredientCategory.Protein => CookingKeyword.SATIATION,
+        IngredientCategory.Dairy => CookingKeyword.CALCIUM,
+        IngredientCategory.Grains => CookingKeyword.HEARTY,
+        IngredientCategory.Vegetables => CookingKeyword.WILT,
+        _ => CookingKeyword.None
+    };
+
+    public int Spicy => Reduces ? 0 : Mathf.Max(0, spicy) + (Keyword == CookingKeyword.SPICY ? Mathf.Max(0, keywordAmount) : 0);
+    public CookingKeyword PreviewKeyword => keywordAmount > 0 && Keyword != CookingKeyword.None
+        ? Keyword : Spicy > 0 ? CookingKeyword.SPICY : CookingKeyword.None;
+    public int DisplayAmount(int multiplier) =>
+        Keyword == CookingKeyword.SATIATION ? keywordAmount * multiplier : keywordAmount;
+
+    public string KeywordText(int multiplier)
+    {
+        if (Reduces) return Keyword.Colored($" -{keywordAmount}");
+        if (PreviewKeyword == CookingKeyword.None) return "";
+        string heat = Spicy > 0 ? CookingKeyword.SPICY.Colored($" +{Spicy}") : "";
+        if (PreviewKeyword == CookingKeyword.SPICY) return heat;
+        return Keyword.Colored($" +{DisplayAmount(multiplier)}") + (Spicy > 0 ? "  " + heat : "");
+    }
+
     public void ApplyEffect(Player player, Enemy enemy)
     {
-        // Apply direct damage to the enemy (if applicable)
-        if (damage > 0)
+        if (reduction == IngredientReduction.PlayerSpicy) player.RemoveSpicy(keywordAmount);
+        else if (reduction == IngredientReduction.EnemyCalcium)
         {
-            enemy.TakeDamage(damage);
+            foreach (var target in Object.FindObjectsByType<Enemy>()) target.RemoveCalcium(keywordAmount);
         }
-
-        // Apply healing to the player (if applicable)
-        if (healAmount > 0)
+        else if (keywordAmount > 0)
         {
-            player.Heal(healAmount);
+            switch (Keyword)
+            {
+                case CookingKeyword.HEAL: player.Heal(keywordAmount); break;
+                case CookingKeyword.SATIATION: enemy.Feed(DisplayAmount(player.SatiationMultiplier)); break;
+                case CookingKeyword.CALCIUM: player.GainCalcium(keywordAmount); break;
+                case CookingKeyword.HEARTY: player.GainHearty(keywordAmount); break;
+                case CookingKeyword.WILT: enemy.ApplyWilt(keywordAmount); break;
+            }
         }
-
-        // Apply burn damage to the enemy (if applicable)
-        if (burnDamage > 0)
-        {
-            // Add burn damage and duration to the enemy
-            enemy.AddBurnDamage(burnDamage, burnDuration);
-        }
+        enemy.AddSpicy(Spicy);
+        if (satiationPerTurn > 0) enemy.AddSlowSatiation(satiationPerTurn, duration);
     }
 }

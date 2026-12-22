@@ -1,60 +1,94 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
-[System.Serializable]
+[Serializable]
 public class IngredientData
 {
-    public Ingredient ingredient;  // Reference to the ingredient
-    public int quantity;           // Number of this ingredient in the inventory
+    public Ingredient ingredient;
+    [Min(1)] public int quantity;
 }
 
 public class Inventory : MonoBehaviour
 {
-    public List<IngredientData> ingredients;  // List of ingredients and their quantities
+    [SerializeField, Min(1)] int capacity = 60;
+    [SerializeField] IngredientData[] startingItems = Array.Empty<IngredientData>();
+    [SerializeField] Relic[] startingRelics = Array.Empty<Relic>();
+    readonly List<Relic> relics = new List<Relic>();
+    public IReadOnlyList<Relic> Relics => relics;
+    public event Action RelicsChanged;
+    readonly Dictionary<Ingredient, int> carried = new Dictionary<Ingredient, int>();
+    readonly Dictionary<Ingredient, int> available = new Dictionary<Ingredient, int>();
+    readonly Dictionary<Ingredient, int> keep = new Dictionary<Ingredient, int>();
 
-    // This method adds an ingredient to the inventory (or increases the quantity if it already exists)
-    public void AddIngredient(Ingredient ingredient)
+    public int Capacity => capacity;
+    public int Total => carried.Values.Sum();
+    public bool Choosing => available.Count > 0;
+    public IEnumerable<Ingredient> Items => carried.Keys;
+    public IEnumerable<Ingredient> Options => available.Keys;
+    public int SelectedTotal => keep.Values.Sum();
+    public int Selected(Ingredient item) => keep.TryGetValue(item, out int n) ? n : 0;
+    public int Offered(Ingredient item) => available[item] - Count(item);
+    public int Count(Ingredient item) => carried.TryGetValue(item, out int n) ? n : 0;
+    public bool HasIngredient(Ingredient item) => Count(item) > 0;
+    public event Action Changed;
+
+    void Awake()
     {
-        foreach (var data in ingredients)
-        {
-            if (data.ingredient == ingredient)
-            {
-                data.quantity++;
-                Debug.Log($"Added {ingredient.ingredientName}. New quantity: {data.quantity}");
-                return;
-            }
-        }
-
-        // If the ingredient is not found in the inventory, add it with quantity 1
-        ingredients.Add(new IngredientData { ingredient = ingredient, quantity = 1 });
-        Debug.Log($"Added new ingredient {ingredient.ingredientName} to inventory.");
+        foreach (var relic in startingRelics) CollectRelic(relic);
+        Offer(startingItems);
     }
 
-    // This method removes an ingredient from the inventory (decreases the quantity)
-    public void RemoveIngredient(Ingredient ingredient)
+    public bool CollectRelic(Relic relic)
     {
-        foreach (var data in ingredients)
-        {
-            if (data.ingredient == ingredient && data.quantity > 0)
-            {
-                data.quantity--;
-                Debug.Log($"Removed {ingredient.ingredientName}. New quantity: {data.quantity}");
-                return;
-            }
-        }
-        Debug.Log($"Ingredient {ingredient.ingredientName} not found in inventory or quantity is 0.");
+        if (!relic || relics.Contains(relic)) return false;
+        relics.Add(relic);
+        RelicsChanged?.Invoke();
+        return true;
     }
 
-    // This method checks if the player has a certain ingredient in the inventory
-    public bool HasIngredient(Ingredient ingredient)
+    // Submit a whole reward together. Never overwrite an unresolved exchange.
+    public void Offer(IEnumerable<IngredientData> bundle)
     {
-        foreach (var data in ingredients)
+        if (Choosing) throw new InvalidOperationException("Resolve the current pack exchange first.");
+        foreach (var entry in carried) available.Add(entry.Key, entry.Value);
+        foreach (var entry in bundle)
         {
-            if (data.ingredient == ingredient && data.quantity > 0)
-            {
-                return true;
-            }
+            if (entry == null || !entry.ingredient || entry.quantity <= 0) continue;
+            available.TryGetValue(entry.ingredient, out int n);
+            available[entry.ingredient] = n + entry.quantity;
         }
-        return false;
+        bool fits = available.Values.Sum() <= capacity;
+        foreach (var entry in fits ? available : carried) keep.Add(entry.Key, entry.Value);
+        if (fits) Confirm();
+        else Changed?.Invoke();
+    }
+
+    public void Adjust(Ingredient item, int step)
+    {
+        if (!available.ContainsKey(item)) return;
+        int next = Selected(item) + step;
+        if (next < 0 || next > available[item] || SelectedTotal + step > capacity) return;
+        keep[item] = next;
+    }
+
+    public void Confirm()
+    {
+        if (!Choosing) return;
+        carried.Clear();
+        foreach (var entry in keep)
+            if (entry.Value > 0) carried.Add(entry.Key, entry.Value);
+        available.Clear();
+        keep.Clear();
+        Changed?.Invoke();
+    }
+
+    public bool Use(Ingredient item)
+    {
+        if (Choosing || !HasIngredient(item)) return false;
+        if (--carried[item] == 0) carried.Remove(item);
+        Changed?.Invoke();
+        return true;
     }
 }

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e4118e9f1dba4144a9195dd6575cd38, type: 3}
+  m_Name: Crustcore Mantle
+  m_EditorClassIdentifier:
+  discoveryId: d21274a4f5b74f358e0e3128e53d1614
+  recipeName: Crustcore Mantle
+  recipeIcon: {fileID: 0}
+  requiredIngredients:
+  - {fileID: 11400000, guid: 5acb502ae1af4f88a101aa1b98ee3d76, type: 2}
+  - {fileID: 11400000, guid: 6c96bd267184f2f43b162d337633fe49, type: 2}
+  - {fileID: 11400000, guid: fc0d3b91d32f4d3c8ed77944635e35b2, type: 2}
+  - {fileID: 11400000, guid: 8ee428e7156b4893992a0e1161373e38, type: 2}
+  - {fileID: 11400000, guid: c26dff637ed64874a80212c941317520, type: 2}
+  effectDescription: ""
+  calcium: 15
+  hearty: 10

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e4118e9f1dba4144a9195dd6575cd38, type: 3}
+  m_Name: Frostberry Swirl
+  m_EditorClassIdentifier:
+  discoveryId: 1627db116f634495bcb03e36c4bee777
+  recipeName: Frostberry Swirl
+  recipeIcon: {fileID: 0}
+  requiredIngredients:
+  - {fileID: 11400000, guid: 9fbd4cf87c1a442b91d1519636152ebd, type: 2}
+  - {fileID: 11400000, guid: cd2049983ca1413390db6e35ad402756, type: 2}
+  effectDescription: ""
+  healing: 3
+  removeSpicy: 2
