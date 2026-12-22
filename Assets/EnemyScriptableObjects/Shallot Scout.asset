@@ -11,16 +11,26 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf236d412cb201c4db27f43c30a1540a, type: 3}
   m_Name: Shallot Scout
+  m_EditorClassIdentifier: 
   enemyName: Shallot Scout
   capacity: 10
-  portrait: {fileID: 21300000, guid: 375ac0f3e6194e0d83dcf79c370072a0, type: 3}
+  satiationPerTurn: 0
+  duration: 0
+  portrait: {fileID: 4623557949002874177, guid: e86bc62bf7411f14ab0770b7aac2cee6, type: 3}
   blunderbussSheet: {fileID: 2800000, guid: 066d61ce21ed45efae8ec72c13ed510c, type: 3}
   cycleAttacks: 1
   attacks:
   - attackName: Bulb Blast
     damage: 1
     hits: 1
+    spicy: 0
     damagePerIngredient: 1
+    nextHitBonus: 0
+    cooldown: 0
   - attackName: Reloading
     damage: 0
     hits: 1
+    spicy: 0
+    damagePerIngredient: 0
+    nextHitBonus: 0
+    cooldown: 0
